@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FShopTycoon</title>
+    <link rel="icon" type="image/png" href="icon.png">
+    
+    <style>
+        :root {
+            --bg-site: #f8f9fa;
+            --bg-footer: #1a1a1a;
+            --primary-blue: #007bff;
+            --success-green: #28a745;
+            --danger-red: #dc3545;
+            --text-dark: #333333;
+            --text-muted: #777777;
+            --border-color: #eeeeee;
+        }
+
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background: var(--bg-site); 
+            color: var(--text-dark); 
+            margin: 0; 
+            display: flex; 
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        header {
+            border-bottom: 1px solid var(--border-color);
+            padding: 10px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .logo-placeholder { font-weight: 800; font-size: 1.5rem; text-transform: uppercase; color: #1a1c23; letter-spacing: -1px; }
+        .logo-placeholder span { color: var(--primary-blue); }
+
+        nav { display: flex; gap: 20px; }
+        nav a { text-decoration: none; color: var(--text-dark); font-weight: 600; font-size: 0.85rem; padding-bottom: 5px; cursor: pointer; }
+        nav a.active { border-bottom: 2px solid var(--primary-blue); color: var(--primary-blue); }
+
+        .top-stats { display: flex; gap: 20px; font-size: 0.9rem; font-weight: bold; }
+
+        .container { display: flex; padding: 30px 5%; gap: 20px; flex: 1; }
+
+        .sidebar-left { width: 220px; flex-shrink: 0; }
+        .sidebar-right { width: 220px; flex-shrink: 0; }
+
+        .aside-box { background: white; border: 1px solid var(--border-color); border-radius: 4px; padding: 15px; margin-bottom: 20px; }
+        .aside-title { font-size: 0.75rem; font-weight: bold; text-transform: uppercase; color: var(--text-muted); margin-bottom: 12px; display: block; border-bottom: 1px solid var(--border-color); padding-bottom: 5px;}
+
+        #log { height: 250px; overflow-y: auto; font-size: 0.75rem; font-family: monospace; }
+        .log-v { color: #28a745; margin-bottom: 4px; }
+        .log-e { color: #dc3545; margin-bottom: 4px; }
+
+        main { flex: 1; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; }
+
+        .card { 
+            background: white; border: 1px solid transparent; transition: all 0.3s ease; position: relative; text-align: center; padding-bottom: 15px;
+        }
+        .card:hover { border-color: var(--border-color); box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+
+        .img-container { position: relative; width: 100%; aspect-ratio: 1 / 1; overflow: hidden; background: #f9f9f9; margin-bottom: 10px; }
+        .product-img { width: 100%; height: 100%; object-fit: contain; }
+
+        .badge { position: absolute; top: 8px; left: 8px; background: var(--primary-blue); color: white; font-size: 0.6rem; padding: 2px 6px; font-weight: bold; border-radius: 2px; }
+        .out-of-stock { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.7); color: white; padding: 4px 10px; font-size: 0.7rem; font-weight: bold; }
+
+        .product-price { font-weight: bold; color: #333; font-size: 1.1rem; margin-bottom: 10px; }
+        .product-stock-info { font-size: 0.7rem; color: var(--text-muted); margin-bottom: 10px; }
+
+        .btn-action { 
+            display: block;
+            width: 100%; 
+            padding: 10px; 
+            font-size: 0.75rem; 
+            font-weight: bold; 
+            border-radius: 4px; 
+            cursor: pointer; 
+            border: none;
+            margin-bottom: 10px;
+            transition: opacity 0.2s, background 0.2s;
+            color: white;
+        }
+        .btn-action:hover { opacity: 0.9; }
+        
+        .btn-save { background: var(--success-green); }
+        .btn-danger { background: var(--danger-red); }
+        .btn-buy { background: var(--primary-blue); width: 90%; margin: 0 auto 5px auto; }
+        .btn-secondary { background: #f8f9fa; color: #333; border: 1px solid #ddd; width: 90%; margin: 0 auto; }
+
+        .btn-remove { position: absolute; top: 5px; right: 5px; background: red; color: white; border-radius: 50%; width: 18px; height: 18px; border: none; cursor: pointer; display: none; font-size: 10px; z-index: 10; }
+        .card:hover .btn-remove { display: block; }
+
+        footer { background: var(--bg-footer); color: white; padding: 40px 5%; margin-top: auto; font-size: 0.8rem; }
+
+        @media (max-width: 992px) {
+            .container { flex-direction: column; }
+            .sidebar-left, .sidebar-right { width: 100%; }
+        }
+
+        .filter-item { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; margin-bottom: 10px; cursor: pointer; }
+        .dot { height: 7px; width: 7px; background-color: #ff4d4d; border-radius: 50%; display: inline-block; margin-left: 5px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo-placeholder">FSHOP<span>TYCOON</span></div>
+    <nav>
+        <a id="nav-tienda" class="active" onclick="switchTab('tienda', this)">Tienda</a>
+        <a id="nav-admin" onclick="switchTab('admin', this)">Nuevo</a>
+        <a id="nav-reviews" onclick="switchTab('reviews', this)">Reseñas <span id="review-dot" class="dot" style="display:none"></span></a>
+    </nav>
+    <div class="top-stats">
+        <span id="money" style="color: var(--primary-blue)">$0.00</span>
+        <span id="reputation">⭐ 100</span>
+    </div>
+</header>
+
+<div class="container">
+    <aside class="sidebar-left">
+        <div class="aside-box">
+            <span class="aside-title">Registro Ventas</span>
+            <div id="log"></div>
+        </div>
+        <div class="aside-box">
+            <span class="aside-title">Gestión</span>
+            <button class="btn-action btn-save" id="saveBtn" onclick="manualSave()">Guardar Partida</button>
+            <button class="btn-action btn-danger" onclick="resetGame()">Borrar Datos</button>
+        </div>
+    </aside>
+
+    <main>
+        <section id="view-tienda">
+            <div class="grid" id="product-grid"></div>
+        </section>
+
+        <section id="view-admin" style="display:none;">
+            <div style="max-width: 400px; margin: 0 auto; background: white; padding: 25px; border: 1px solid #eee; border-radius: 8px;">
+                <h3 style="margin-top:0">Nuevo Producto</h3>
+                <input type="text" id="newName" placeholder="Nombre" style="width:100%; padding:8px; margin-bottom:10px; border:1px solid #ddd;">
+                <select id="newCategory" style="width:100%; padding:8px; margin-bottom:10px; border:1px solid #ddd;">
+                    <option value="Producto Sellado">Producto Sellado</option>
+                    <option value="Accesorios">Accesorios</option>
+                    <option value="Merchandising">Merchandising</option>
+                </select>
+                <input type="number" id="newCost" placeholder="Coste Mayorista" style="width:100%; padding:8px; margin-bottom:10px; border:1px solid #ddd;">
+                <input type="number" id="newPrice" placeholder="Precio Venta" style="width:100%; padding:8px; margin-bottom:10px; border:1px solid #ddd;">
+                <input type="number" id="newUnits" value="10" style="width:100%; padding:8px; margin-bottom:10px; border:1px solid #ddd;">
+                <input type="file" id="newImgFile" style="margin-bottom:15px;">
+                <button class="btn-action btn-save" onclick="addNewProduct()" style="padding:12px">Registrar Producto</button>
+            </div>
+        </section>
+
+        <section id="view-reviews" style="display:none;">
+            <h3 style="margin-top:0">Valoraciones</h3>
+            <div id="reviews-list" style="background:white; border: 1px solid #eee;"></div>
+        </section>
+    </main>
+
+    <aside class="sidebar-right">
+        <div class="aside-box">
+            <span class="aside-title">Filtrar por</span>
+            <label class="filter-item"><input type="checkbox" class="cat-filter" value="Producto Sellado" checked onchange="renderProducts()"> Producto Sellado</label>
+            <label class="filter-item"><input type="checkbox" class="cat-filter" value="Accesorios" checked onchange="renderProducts()"> Accesorios</label>
+            <label class="filter-item"><input type="checkbox" class="cat-filter" value="Merchandising" checked onchange="renderProducts()"> Merchandising</label>
+        </div>
+    </aside>
+</div>
+
+<footer>
+    <div style="display:flex; justify-content: space-between; flex-wrap: wrap; gap: 20px;">
+        <div>
+            <strong>FShopTycoon</strong><br>
+            Simulador creado utilizando ayuda de herramientas IA para uso didáctico y no comercial.
+        </div>
+        <div style="text-align: right;">
+            Creado por <strong>Fayersito</strong>.<br>
+            © 2026 FShopTycoon Network
+        </div>
+    </div>
+</footer>
+
+<script>
+    // Vaya vaya, por lo que veo aquí tenemos un curioso... Un saludito!!
+
+    let state = { money: 1200, reputation: 100, products: [], reviews: [] };
+
+    function init() {
+        const saved = localStorage.getItem('fshop_manual_save');
+        if (saved) state = JSON.parse(saved);
+        updateUI();
+        setInterval(simulateCustomers, 4000);
+    }
+
+    function manualSave() {
+        localStorage.setItem('fshop_manual_save', JSON.stringify(state));
+        const btn = document.getElementById('saveBtn');
+        const originalText = btn.innerText;
+        btn.innerText = "¡Guardado!";
+        btn.style.background = "#1e7e34";
+        setTimeout(() => {
+            btn.innerText = originalText;
+            btn.style.background = "";
+        }, 2000);
+    }
+
+    function resetGame() { if(confirm("¿Borrar todo? Perderás el progreso no guardado.")) { localStorage.removeItem('fshop_manual_save'); location.reload(); } }
+
+    function simulateCustomers() {
+        if (state.products.length === 0) return;
+        const p = state.products[Math.floor(Math.random() * state.products.length)];
+        if (p.shelf > 0) {
+            p.shelf--; state.money += p.price;
+            addLog(`Vendido: ${p.name}`, 'v');
+            state.reviews.unshift({stars: Math.floor(Math.random() * 2) + 4});
+            updateUI(true);
+        } else {
+            state.reviews.unshift({stars: Math.floor(Math.random() * 2) + 1});
+            state.reputation = Math.max(0, state.reputation - 1);
+            document.getElementById('review-dot').style.display = 'inline-block';
+            addLog(`Agotado: ${p.name}`, 'e');
+            updateUI(false);
+        }
+        if(state.reviews.length > 15) state.reviews.pop();
+    }
+
+    function updateUI(full = true) {
+        document.getElementById('money').innerText = `$${state.money.toFixed(2)}`;
+        document.getElementById('reputation').innerText = `⭐ ${state.reputation}`;
+        if(full) renderProducts();
+    }
+
+    function renderProducts() {
+        const grid = document.getElementById('product-grid');
+        const activeCats = Array.from(document.querySelectorAll('.cat-filter:checked')).map(cb => cb.value);
+        const filtered = state.products.filter(p => activeCats.includes(p.category));
+
+        grid.innerHTML = filtered.map(p => `
+            <div class="card">
+                <button class="btn-remove" onclick="removeProduct(${p.id})">×</button>
+                <div class="img-container">
+                    <span class="badge">${p.category}</span>
+                    ${p.shelf <= 0 ? '<div class="out-of-stock">SIN STOCK</div>' : ''}
+                    <img src="${p.img || 'https://via.placeholder.com/200'}" class="product-img">
+                </div>
+                <div class="product-info">
+                    <h4 style="font-size:0.85rem; margin: 5px 0;">${p.name}</h4>
+                    <div class="product-price">$${p.price.toFixed(2)}</div>
+                    <div class="product-stock-info">Repisa: ${p.shelf}/${p.shelfMax} | Box: ${p.warehouse}</div>
+                    <button class="btn-action btn-buy" onclick="orderBox(${p.id})">COMPRAR CAJA</button>
+                    <button class="btn-action btn-secondary" onclick="restockManual(${p.id})" ${p.warehouse <= 0 ? 'disabled' : ''}>REPONER</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    window.orderBox = (id) => {
+        const p = state.products.find(x => x.id === id);
+        if(state.money >= p.cost * p.unitsPerBox) {
+            state.money -= p.cost * p.unitsPerBox; p.warehouse += p.unitsPerBox; updateUI();
+        }
+    };
+
+    window.restockManual = (id) => {
+        const p = state.products.find(x => x.id === id);
+        const move = Math.min(p.warehouse, p.shelfMax - p.shelf);
+        if(move > 0) { p.shelf += move; p.warehouse -= move; updateUI(); }
+    };
+
+    window.removeProduct = (id) => { if(confirm("¿Eliminar?")) { state.products = state.products.filter(p => p.id !== id); updateUI(); } };
+
+    window.addNewProduct = () => {
+        const name = document.getElementById('newName').value;
+        const category = document.getElementById('newCategory').value;
+        const cost = parseFloat(document.getElementById('newCost').value);
+        const price = parseFloat(document.getElementById('newPrice').value);
+        const units = parseInt(document.getElementById('newUnits').value);
+        const file = document.getElementById('newImgFile').files[0];
+        if(!name || isNaN(cost)) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            state.products.push({ id: Date.now(), name, category, cost, price, unitsPerBox: units, warehouse: 0, shelf: 0, shelfMax: units * 2, img: e.target.result });
+            updateUI(); switchTab('tienda', document.getElementById('nav-tienda'));
+        };
+        if(file) reader.readAsDataURL(file); else reader.onload({target:{result:null}});
+    };
+
+    function switchTab(id, btn) {
+        document.querySelectorAll('main > section').forEach(s => s.style.display = 'none');
+        document.getElementById('view-' + id).style.display = 'block';
+        document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+        btn.classList.add('active');
+        if(id === 'reviews') {
+            document.getElementById('review-dot').style.display = 'none';
+            document.getElementById('reviews-list').innerHTML = state.reviews.map(r => `
+                <div style="padding:10px; border-bottom: 1px solid #eee;" class="star-rating">${'★'.repeat(r.stars)}${'☆'.repeat(5-r.stars)}</div>
+            `).join('') || '<p style="padding:15px">No hay reseñas.</p>';
+        }
+    }
+
+    function addLog(msg, type) {
+        const log = document.getElementById('log');
+        log.innerHTML = `<div class="log-${type}">> ${msg}</div>` + log.innerHTML;
+        if(log.childNodes.length > 20) log.removeChild(log.lastChild);
+    }
+
+    init();
+</script>
+</body>
+</html>
