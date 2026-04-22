@@ -194,15 +194,76 @@
 </footer>
 
 <script>
-    // Vaya vaya, por lo que veo aquí tenemos un curioso... Un saludito!!
-
     let state = { money: 1200, reputation: 100, products: [], reviews: [] };
+    let lastMilestone = 0;
+
+    // Pre-carga de sonidos
+    const soundSold = new Audio('sold.mp3');
+    const soundScore = new Audio('score.mp3');
 
     function init() {
         const saved = localStorage.getItem('fshop_manual_save');
-        if (saved) state = JSON.parse(saved);
+        if (saved) {
+            state = JSON.parse(saved);
+            lastMilestone = Math.floor(state.money / 1000);
+        }
         updateUI();
-        setInterval(simulateCustomers, 4000);
+        // Iniciamos el ciclo de ventas aleatorio
+        planNextCustomer();
+    }
+
+    // Función para planear la siguiente llegada de clientes (aleatorio)
+    function planNextCustomer() {
+        const nextArrival = Math.floor(Math.random() * 5000) + 1000; // Entre 1 y 6 segundos
+        setTimeout(() => {
+            simulateCustomers();
+            planNextCustomer(); // Re-programar el siguiente
+        }, nextArrival);
+    }
+
+    function simulateCustomers() {
+        if (state.products.length === 0) return;
+
+        // Cantidad aleatoria de clientes que entran de golpe (1 a 3)
+        const customerCount = Math.floor(Math.random() * 3) + 1;
+        let soldAny = false;
+
+        for (let i = 0; i < customerCount; i++) {
+            const p = state.products[Math.floor(Math.random() * state.products.length)];
+            
+            if (p.shelf > 0) {
+                p.shelf--; 
+                state.money += p.price;
+                addLog(`Vendido: ${p.name}`, 'v');
+                state.reviews.unshift({stars: Math.floor(Math.random() * 2) + 4});
+                soldAny = true;
+                
+                // Comprobar hito de 1000€
+                checkMilestone();
+            } else {
+                state.reviews.unshift({stars: Math.floor(Math.random() * 2) + 1});
+                state.reputation = Math.max(0, state.reputation - 1);
+                document.getElementById('review-dot').style.display = 'inline-block';
+                addLog(`Agotado: ${p.name}`, 'e');
+            }
+        }
+
+        if (soldAny) {
+            soundSold.currentTime = 0; // Reiniciar audio si suena muy seguido
+            soundSold.play().catch(e => console.log("Audio bloqueado por el navegador"));
+        }
+
+        if(state.reviews.length > 15) state.reviews.pop();
+        updateUI(true);
+    }
+
+    function checkMilestone() {
+        let currentMilestone = Math.floor(state.money / 1000);
+        if (currentMilestone > lastMilestone) {
+            soundScore.play().catch(e => console.log("Audio bloqueado"));
+            lastMilestone = currentMilestone;
+            addLog(`¡HITO LOGRADO: $${currentMilestone}000 alcanzados!`, 'v');
+        }
     }
 
     function manualSave() {
@@ -218,24 +279,6 @@
     }
 
     function resetGame() { if(confirm("¿Borrar todo? Perderás el progreso no guardado.")) { localStorage.removeItem('fshop_manual_save'); location.reload(); } }
-
-    function simulateCustomers() {
-        if (state.products.length === 0) return;
-        const p = state.products[Math.floor(Math.random() * state.products.length)];
-        if (p.shelf > 0) {
-            p.shelf--; state.money += p.price;
-            addLog(`Vendido: ${p.name}`, 'v');
-            state.reviews.unshift({stars: Math.floor(Math.random() * 2) + 4});
-            updateUI(true);
-        } else {
-            state.reviews.unshift({stars: Math.floor(Math.random() * 2) + 1});
-            state.reputation = Math.max(0, state.reputation - 1);
-            document.getElementById('review-dot').style.display = 'inline-block';
-            addLog(`Agotado: ${p.name}`, 'e');
-            updateUI(false);
-        }
-        if(state.reviews.length > 15) state.reviews.pop();
-    }
 
     function updateUI(full = true) {
         document.getElementById('money').innerText = `$${state.money.toFixed(2)}`;
